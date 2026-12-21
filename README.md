@@ -21,7 +21,7 @@ npm run db:push
 npm run db:seed
 npm run dev
 ```
-
+ test
 Login di `/login` menggunakan `DEMO_EMAIL` dan `DEMO_PASSWORD` yang Anda tentukan. Seed idempoten: akun yang sudah ada tidak diganti password/saldonya. Akun awal mempunyai 2 VPS, 3 aturan NAT, dan Rp250.000 kredit demo. `.env` dan database tidak disimpan di Git. Domain `registry.npmjs.org` dan `binaries.prisma.sh` harus dapat diakses saat setup, dengan verifikasi TLS/checksum tetap aktif.
 
 ```bash
