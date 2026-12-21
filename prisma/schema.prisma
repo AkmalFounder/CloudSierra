@@ -1,0 +1,66 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "sqlite"
+ url = env("DATABASE_URL")
+}
+model User {
+ id String @id @default(cuid())
+ email String @unique
+ password String
+ balance Int @default(250000)
+ sessions Session[]
+ instances Vps[]
+ invoices Invoice[]
+}
+model Session {
+ token String @id
+ userId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ expires DateTime
+}
+model Vps {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ hostname String
+ status String @default("Running")
+ readyAt DateTime?
+ publicIp String @default("203.0.113.42")
+ privateIp String @unique
+ plan String
+ cpu Int
+ ram Int
+ disk Int
+ os String
+ expires DateTime
+ rootPassword String?
+ rules Rule[]
+ domains Domain[]
+}
+model Rule {
+ id String @id @default(cuid())
+ vpsId String
+ vps Vps @relation(fields:[vpsId], references:[id], onDelete:Cascade)
+ label String
+ external Int
+ internal Int
+ protocol String
+}
+model Domain {
+ id String @id @default(cuid())
+ vpsId String
+ vps Vps @relation(fields:[vpsId], references:[id], onDelete:Cascade)
+ hostname String @unique
+ port Int
+ ssl String @default("Pending (simulasi)")
+}
+model Invoice {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ description String
+ amount Int
+ createdAt DateTime @default(now())
+}
