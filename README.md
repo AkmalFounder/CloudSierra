@@ -1,5 +1,7 @@
 # CloudSierra
 
+Automation GitHub Actions: lihat [panduan CI/CD](docs/cicd.md) untuk test/build otomatis dan konfigurasi deployment SSH ke VPS.
+
 Console pelanggan VPS NAT dengan Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Prisma dan SQLite. Tema navy/putih/sky, logo SVG awan–pegunungan, sidebar responsif, login, dashboard, deploy, detail VPS, aturan NAT, domain forwarding, reinstall OS dan billing.
 
 ## Batas demo
