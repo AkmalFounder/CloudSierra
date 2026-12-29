@@ -3,6 +3,7 @@ node_modules/
 .env
 *.db
 *.db-journal
+*.dump
 *.log
 *.tsbuildinfo
 test-results/

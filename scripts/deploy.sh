@@ -7,10 +7,9 @@ root=/srv/cloudsierra
 target="$root/releases/$release"
 archive="$root/incoming-$release.tar.gz"
 test -f "$root/shared/.env"
-test -f "$root/shared/dev.db"
 test ! -e "$target"
 command -v node >/dev/null
-command -v sqlite3 >/dev/null
+command -v pg_dump >/dev/null
 exec 9>"$root/deploy.lock"
 flock -n 9 || { echo 'Another deployment is running'; exit 1; }
 mkdir -p "$target" "$root/backups"
@@ -27,7 +26,8 @@ if [[ -n "$previous" && -f "$previous/prisma/schema.prisma" ]]; then
     exit 1
   }
 fi
-sqlite3 "$root/shared/dev.db" ".backup '$root/backups/$release.db'"
+npm run db:backup -- "$root/backups/$release.dump"
+npm run db:migrate
 switched=false
 rollback() {
   if [[ "$switched" == true && -n "$previous" && -d "$previous" ]]; then

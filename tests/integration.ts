@@ -125,6 +125,27 @@ async function main() {
       8080,
     );
     await call("port-forwarding", "DELETE", { vpsId, id: ruleId });
+    const concurrent = await Promise.all(
+      [1, 2].map(() =>
+        fetch(base + "/api/port-forwarding", {
+          method: "POST",
+          headers: { origin: base, cookie, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            vpsId,
+            label: "Concurrent NAT",
+            external: ext + 1,
+            internal: 80,
+            protocol: "TCP",
+          }),
+        }),
+      ),
+    );
+    assert.deepEqual(
+      concurrent.map((r) => r.status).sort(),
+      [200, 400],
+      "Concurrent NAT claims must not both succeed",
+    );
+    checks += 2;
     await call(
       "vps",
       "PATCH",

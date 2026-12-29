@@ -13,11 +13,24 @@ jobs:
   ci:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cloudsierra
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: cloudsierra
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cloudsierra -d cloudsierra"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://cloudsierra:ci-only-password@127.0.0.1:5432/cloudsierra?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
       - run: npm ci
       - name: Prepare isolated test database
@@ -25,7 +38,7 @@ jobs:
           cp .env.example .env
           echo 'DEMO_PASSWORD=ci-only-password-not-for-deployment' >> .env
           npx prisma generate
-          npm run db:push
+          npm run db:migrate
           npm run db:seed
       - run: npm test
       - run: npm run build

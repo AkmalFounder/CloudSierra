@@ -227,6 +227,8 @@ async function handler(req: NextRequest) {
         })
         .parse(body);
       await db.$transaction(async (tx) => {
+        // Serialize NAT writers across instances sharing the same public IP.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${vps.publicIp}))`;
         const others = await tx.rule.findMany({
           where: {
             external: rule.external,

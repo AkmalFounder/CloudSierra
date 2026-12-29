@@ -2,7 +2,7 @@
 
 Automation GitHub Actions: lihat [panduan CI/CD](docs/cicd.md) untuk test/build otomatis dan konfigurasi deployment SSH ke VPS.
 
-Console pelanggan VPS NAT dengan Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Prisma dan SQLite. Tema navy/putih/sky, logo SVG awan–pegunungan, sidebar responsif, login, dashboard, deploy, detail VPS, aturan NAT, domain forwarding, reinstall OS dan billing.
+Console pelanggan VPS NAT dengan Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Prisma dan PostgreSQL. Tema navy/putih/sky, logo SVG awan–pegunungan, sidebar responsif, login, dashboard, deploy, detail VPS, aturan NAT, domain forwarding, reinstall OS dan billing.
 
 ## Batas demo
 
@@ -10,14 +10,14 @@ Console pelanggan VPS NAT dengan Next.js App Router, React, TypeScript, Tailwind
 
 ## Instalasi lokal
 
-Gunakan Node.js 22 LTS atau lebih baru. Dari root repositori:
+Gunakan Node.js 22.13+ dan PostgreSQL 16+. Buat database dan user PostgreSQL terlebih dahulu; isi DATABASE_URL di .env. Panduan data lama: [SQLite ke PostgreSQL](docs/postgresql.md). Dari root repositori:
 
 ```bash
 npm ci
 cp .env.example .env
 nano .env
 # Ganti DEMO_PASSWORD dengan password unik minimal 12 karakter.
-npm run db:push
+npm run db:migrate
 npm run db:seed
 npm run dev
 ```
@@ -62,7 +62,7 @@ npm ci
 cp .env.example .env
 nano .env
 # Isi email dan password unik sebelum seed.
-npm run db:push
+npm run db:migrate
 npm run db:seed
 npm test
 npm run build
@@ -121,7 +121,7 @@ DNS A domain harus menunjuk IP VPS. Izinkan 80/443 dan port SSH pada firewall; j
 
 ### Update dan backup
 
-Backup `prisma/dev.db` memakai SQLite backup API atau hentikan service sebelum menyalinnya. Simpan `.env` terpisah. Untuk update: backup, `git pull --ff-only`, `npm ci`, tinjau perubahan schema sebelum `npm run db:push`, `npm run build`, lalu `sudo systemctl restart cloudsierra`. Jangan gunakan `--force-reset` pada database berisi data. Siapkan migrasi versioned sebelum perubahan schema produksi. SQLite cocok untuk satu proses aplikasi; gunakan PostgreSQL dan job queue sebelum scale horizontal.
+Backup PostgreSQL dengan `npm run db:backup -- /lokasi/aman/cloudsierra.dump` (memerlukan pg_dump versi server atau lebih baru). Restore ke database kosong dengan `pg_restore --no-owner --no-acl --dbname=TARGET backup.dump`. Gunakan `npm run db:migrate` untuk migrasi versioned; jangan memakai db push/reset pada produksi. Sebelum perubahan schema, review SQL, backup, dan siapkan rencana rollback aplikasi serta database. Simpan .env terpisah.
 
 ### Sebelum layanan komersial
 
