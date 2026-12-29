@@ -6,7 +6,7 @@ Console pelanggan VPS NAT dengan Next.js App Router, React, TypeScript, Tailwind
 
 ## Batas demo
 
-**Ini simulator panel pelanggan, bukan hypervisor atau gateway NAT produksi.** Deploy, start/stop/restart dan reinstall mengubah database. Status Deploying beralih ke Running setelah 4 detik ketika API berikutnya dibaca; UI polling setiap 10 detik. Grafik dan bandwidth adalah ilustrasi. Domain tidak mengubah DNS; Auto-SSL tetap pending. QRIS/VA menambah kredit demo tanpa uang nyata. `203.0.113.42` adalah IP dokumentasi. Belum terintegrasi Proxmox, nftables, ACME, monitoring atau payment gateway. API privat situs referensi belum direkam/disalin.
+**Ini simulator panel pelanggan, bukan hypervisor atau gateway NAT produksi.** Deploy, start/stop/restart dan reinstall mengubah database. Status Deploying beralih ke Running setelah 4 detik ketika API berikutnya dibaca; UI polling setiap 10 detik. Panel telemetri menunggu sumber metrik. Domain tidak mengubah DNS; Auto-SSL tetap pending. QRIS/VA membuat tagihan pending selama 24 jam. Saldo tidak bertambah saat tagihan dibuat. `203.0.113.42` adalah IP dokumentasi. Belum terintegrasi Proxmox, nftables, ACME, monitoring atau payment gateway. API privat situs referensi belum direkam/disalin.
 
 ## Instalasi lokal
 
@@ -47,7 +47,7 @@ Tes browser juga memakai akun sementara dan menyimpan screenshot desktop/mobile 
 | `/vps`        | Ringkasan, pencarian instance, start/stop/restart |
 | `/vps/[id]`   | Overview, NAT CRUD, domain, reinstall             |
 | `/vps/deploy` | Pilihan paket/OS/siklus dan pengurangan saldo     |
-| `/billing`    | Kredit, invoice dan simulasi top-up               |
+| `/billing`    | Saldo, invoice, dan permintaan top-up               |
 
 API: `/api/auth`, `/api/logout`, `/api/vps`, `/api/port-forwarding`, `/api/domains`, `/api/billing`. Mutasi membutuhkan origin yang sama. Endpoint data membutuhkan sesi cookie HttpOnly (24 jam). Password disimpan dengan salted scrypt. Kepemilikan VPS diverifikasi. Port unik per IP publik dan protokol termasuk overlap TCP/UDP diperiksa dalam transaksi. Pengurangan saldo + pembuatan VPS + invoice bersifat atomik. Password root tidak dikirim dalam respons API. Login dibatasi per email dalam memori proses; gunakan pembatasan tambahan di reverse proxy untuk publik.
 
@@ -125,4 +125,4 @@ Backup PostgreSQL dengan `npm run db:backup -- /lokasi/aman/cloudsierra.dump` (m
 
 ### Sebelum layanan komersial
 
-Integrasikan provisioning nyata, gateway NAT, metrik, verifikasi kepemilikan domain, ACME, pembayaran dengan webhook terverifikasi/idempoten, audit log, pemulihan password, rate limiting terdistribusi dan backup teruji. Nonaktifkan top-up simulasi; saldo demo bukan saldo uang nyata.
+Integrasikan provisioning nyata, gateway NAT, metrik, verifikasi kepemilikan domain, ACME, pembayaran dengan webhook terverifikasi/idempoten, audit log, pemulihan password, rate limiting terdistribusi dan backup teruji. Verifikasi pembayaran dengan penyedia sebelum membukukan kredit.

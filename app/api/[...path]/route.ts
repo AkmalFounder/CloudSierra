@@ -116,19 +116,11 @@ async function handler(req: NextRequest) {
       const { amount, method } = z
         .object({
           amount: z.number().int().min(10000).max(10000000),
-          method: z.enum(["QRIS", "Virtual Account"]),
+          method: z.enum(["QRIS", "Virtual Account BCA", "Virtual Account Mandiri", "Virtual Account BNI", "Virtual Account"]),
         })
         .parse(body);
-      await db.$transaction([
-        db.user.update({
-          where: { id: userId },
-          data: { balance: { increment: amount } },
-        }),
-        db.invoice.create({
-          data: { userId, amount, description: `Top-up ${method} (simulasi)` },
-        }),
-      ]);
-      return NextResponse.json({ ok: true });
+      const invoice = await db.invoice.create({data:{userId,amount,description:`Permintaan top-up ${method}`}});
+      return NextResponse.json({ok:true,id:invoice.id});
     }
     if (path[0] === "vps" && req.method === "POST") {
       const input = z
@@ -169,7 +161,7 @@ async function handler(req: NextRequest) {
           data: {
             userId,
             amount: -price,
-            description: `Deploy ${input.hostname} (simulasi)`,
+            description: `Deploy ${input.hostname}`,
           },
         });
         return vps;

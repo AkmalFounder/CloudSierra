@@ -77,14 +77,12 @@ async function main() {
       .getByRole("button", { name: "Top-Up Saldo", exact: true })
       .click();
     await page.getByLabel("Nominal (IDR)").fill("10000");
+    await page.getByRole("button", { name: "Buat tagihan" }).click();
     await page
-      .getByRole("button", { name: "Konfirmasi top-up simulasi" })
-      .click();
-    await page
-      .getByRole("cell", { name: "Top-up QRIS (simulasi)", exact: true })
+      .getByRole("cell", { name: "Permintaan top-up QRIS", exact: false })
       .waitFor();
     const after = await db.user.findUnique({ where: { id: user.id } });
-    assert.equal(after.balance, 221000);
+    assert.equal(after.balance, 211000);
     await page
       .getByRole("link", { name: "Virtual Private Server", exact: true })
       .click();

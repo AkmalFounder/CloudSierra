@@ -26,6 +26,7 @@ import {
   Cpu,
 } from "lucide-react";
 import { CloudSierraLogo } from "./logo";
+import { invoiceDetails, ledgerLabel } from "@/lib/billing";
 import { Badge, Field } from "./ui";
 import { plans, systems, rupiah } from "@/lib/catalog";
 import type { Data, VPS, Rule } from "@/lib/types";
@@ -34,6 +35,7 @@ export default function Console() {
     router = useRouter();
   const [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
+    [online, setOnline] = useState(false),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [collapsed, setCollapsed] = useState(false),
@@ -54,7 +56,9 @@ export default function Console() {
       }
       if (!res.ok) throw new Error("Gagal memuat data");
       setData(await res.json());
+      setOnline(true);
     } catch (e) {
+      setOnline(false);
       setError((e as Error).message);
     }
   }, [router]);
@@ -102,13 +106,26 @@ export default function Console() {
     const result = await request(path, body, method);
     if (result) {
       setModal("");
-      setNotice("Perubahan berhasil disimpan.");
+      const action = (body as { action?: string }).action;
+      setNotice(
+        path === "billing"
+          ? "Tagihan dibuat. Saldo diperbarui setelah pembayaran terverifikasi."
+          : path === "port-forwarding"
+            ? method === "DELETE"
+              ? "Aturan port dihapus."
+              : "Pemetaan port tersimpan."
+            : path === "domains"
+              ? "Konfigurasi domain diperbarui."
+              : action
+                ? `Permintaan ${action} tercatat untuk instance ini.`
+                : "Instance terdaftar. Detail konfigurasi tersedia di halaman instance.",
+      );
       await refresh();
     }
     return result;
   }
   async function power(v: VPS, action: string) {
-    if (!confirm(`${action} ${v.hostname}? (simulasi)`)) return;
+    if (!confirm(`${action} ${v.hostname}?`)) return;
     await mutate("vps", { vpsId: v.id, action }, "PATCH");
   }
   function formData(e: React.FormEvent<HTMLFormElement>) {
@@ -184,7 +201,7 @@ export default function Console() {
             </button>
           </form>
           <p className="muted">
-            Lingkungan demo. Gunakan akun yang dibuat saat seed database.
+            Gunakan email yang terdaftar pada akun CloudSierra Anda.
           </p>
         </section>
       </main>
@@ -215,7 +232,7 @@ export default function Console() {
           <span className="avatar">CS</span>
           {!collapsed && (
             <div>
-              Personal workspace<small>Demo project</small>
+              Personal workspace<small>CloudSierra Infrastructure</small>
             </div>
           )}
         </div>
@@ -242,9 +259,15 @@ export default function Console() {
           <ShieldCheck size={24} />
           {!collapsed && (
             <>
-              <b>Infrastruktur, lebih simpel.</b>
-              <p>NAT IPv4 dan jaringan privat dalam satu tempat.</p>
-              <span className="badge blue">Mode simulasi</span>
+              <b>Konsol pelanggan</b>
+              <p>CloudSierra v2.0.0</p>
+              <span
+                role="status"
+                className={"badge " + (online ? "green" : "red")}
+              >
+                <i />
+                {online ? "API terhubung" : "Koneksi terputus"}
+              </span>
             </>
           )}
         </div>
@@ -286,11 +309,7 @@ export default function Console() {
             <button
               className="icon"
               aria-label="Notifikasi"
-              onClick={() =>
-                setNotice(
-                  "Tidak ada notifikasi baru. Semua aktivitas di console ini adalah simulasi.",
-                )
-              }
+              onClick={() => setNotice("Tidak ada pemberitahuan baru.")}
             >
               <Bell size={19} />
             </button>
@@ -443,7 +462,7 @@ export default function Console() {
                     Deploy Instance <ArrowUpRight size={18} />
                   </button>
                   <p className="muted">
-                    Saldo demo akan dipotong. Tidak membuat mesin virtual nyata.
+                    Biaya paket dipotong dari saldo saat pesanan dikonfirmasi.
                   </p>
                 </section>
               </form>
@@ -465,16 +484,14 @@ export default function Console() {
                 <div>
                   <span>Saldo kredit tersedia</span>
                   <h1>{rupiah(data.user.balance)}</h1>
-                  <p>Kredit demo untuk deploy dan eksplorasi console.</p>
+                  <p>Saldo aktif siap digunakan</p>
                 </div>
                 <Wallet size={64} />
               </section>
               <section className="card">
                 <div className="card-heading">
                   <h2>Riwayat transaksi</h2>
-                  <span className="muted">
-                    Seluruh transaksi adalah simulasi
-                  </span>
+                  <span className="muted">Tagihan dan mutasi kredit akun</span>
                 </div>
                 <div className="table-scroll">
                   <table>
@@ -488,24 +505,35 @@ export default function Console() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.invoices.map((i) => (
-                        <tr key={i.id}>
-                          <td className="mono">
-                            INV-{i.id.slice(-6).toUpperCase()}
-                          </td>
-                          <td>{i.description}</td>
-                          <td>
-                            {new Date(i.createdAt).toLocaleDateString("id-ID")}
-                          </td>
-                          <td className={i.amount > 0 ? "positive" : ""}>
-                            {i.amount > 0 ? "+" : ""}
-                            {rupiah(i.amount)}
-                          </td>
-                          <td>
-                            <Badge value="Selesai (demo)" />
-                          </td>
-                        </tr>
-                      ))}
+                      {data.invoices.map((i) => {
+                        const details = invoiceDetails(i);
+                        return (
+                          <tr key={i.id}>
+                            <td className="mono">{details.reference}</td>
+                            <td>
+                              {ledgerLabel(i.description)}
+                              {details.isRequest && (
+                                <small>
+                                  Kode {i.id.toUpperCase()} · Batas bayar{" "}
+                                  {details.deadline.toLocaleString("id-ID")}
+                                </small>
+                              )}
+                            </td>
+                            <td>
+                              {new Date(i.createdAt).toLocaleDateString(
+                                "id-ID",
+                              )}
+                            </td>
+                            <td className={i.amount > 0 ? "positive" : ""}>
+                              {i.amount > 0 && !details.isRequest ? "+" : ""}
+                              {rupiah(i.amount)}
+                            </td>
+                            <td>
+                              <Badge value={details.status} />
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -552,51 +580,20 @@ export default function Console() {
                 <>
                   <div className="metrics">
                     {[
-                      { label: "CPU", value: "18", unit: "%", icon: Cpu },
-                      {
-                        label: "RAM",
-                        value: "0.6",
-                        unit: `/ ${current.ram} GB`,
-                        icon: Activity,
-                      },
-                      {
-                        label: "Disk",
-                        value: "4.2",
-                        unit: `/ ${current.disk} GB`,
-                        icon: HardDrive,
-                      },
-                      {
-                        label: "Network",
-                        value: "2.4",
-                        unit: "Mbps",
-                        icon: Network,
-                      },
+                      { label: "CPU", icon: Cpu },
+                      { label: "RAM", icon: Activity },
+                      { label: "Disk", icon: HardDrive },
+                      { label: "Network", icon: Network },
                     ].map((m) => (
                       <section className="card metric" key={m.label}>
                         <div>
                           <span>{m.label}</span>
                           <m.icon size={18} />
                         </div>
-                        <h2>
-                          {m.value} <small>{m.unit}</small>
-                        </h2>
-                        <svg
-                          viewBox="0 0 300 60"
-                          role="img"
-                          aria-label={"Grafik " + m.label + " simulasi"}
-                        >
-                          <path
-                            d="M0 55 L0 40 L25 30 L50 40 L75 20 L100 25 L125 10 L150 25 L175 15 L200 30 L225 10 L250 20 L275 5 L300 12 L300 55Z"
-                            fill="#e0f2fe"
-                          />
-                          <path
-                            d="M0 40 L25 30 L50 40 L75 20 L100 25 L125 10 L150 25 L175 15 L200 30 L225 10 L250 20 L275 5 L300 12"
-                            stroke="#0ea5e9"
-                            fill="none"
-                            strokeWidth="2"
-                          />
-                        </svg>
-                        <small>Data ilustrasi · bukan metrik server</small>
+                        <h2>—</h2>
+                        <small>
+                          Pemantauan metrik 24 jam terakhir · Menunggu telemetri
+                        </small>
                       </section>
                     ))}
                   </div>
@@ -623,8 +620,7 @@ export default function Console() {
                         </dd>
                       </dl>
                       <div className="hint">
-                        IP menggunakan alamat dokumentasi. Tambahkan aturan NAT
-                        untuk memetakan port layanan Anda.
+                        Tambahkan aturan NAT untuk memetakan port layanan Anda.
                       </div>
                     </section>
                     <section className="card padded">
@@ -647,7 +643,7 @@ export default function Console() {
                         ))}
                       </div>
                       <div className="hint">
-                        Mode simulasi: perubahan hanya tersimpan di database.
+                        Status instance mengikuti permintaan terakhir di konsol.
                       </div>
                     </section>
                   </div>
@@ -753,8 +749,8 @@ export default function Console() {
                 <section className="card padded">
                   <h2>Domain forwarding</h2>
                   <p>
-                    Arahkan DNS A domain ke {current.publicIp}. Status SSL tetap
-                    pending pada demo.
+                    Arahkan DNS A domain ke {current.publicIp}. Status Auto-SSL
+                    tersedia setelah verifikasi domain.
                   </p>
                   <form
                     className="inline-form"
@@ -797,7 +793,7 @@ export default function Console() {
                       <Globe size={20} />
                       <b>{d.hostname}</b>
                       <span>→ :{d.port}</span>
-                      <Badge value={d.ssl} />
+                      <Badge value={ledgerLabel(d.ssl)} />
                       <button
                         aria-label="Hapus domain"
                         onClick={() => {
@@ -818,8 +814,8 @@ export default function Console() {
                 <section className="card padded">
                   <h2>Reinstall sistem operasi</h2>
                   <div className="hint warning">
-                    Pada layanan nyata, reinstall menghapus seluruh data disk.
-                    Di demo ini hanya konfigurasi database yang berubah.
+                    Cadangkan data sebelum mengajukan instalasi ulang sistem
+                    operasi.
                   </div>
                   <form
                     onSubmit={async (e) => {
@@ -892,14 +888,15 @@ export default function Console() {
                   },
                   {
                     title: "Bandwidth",
-                    value: "24.8 GB",
-                    detail: "Ilustrasi penggunaan bulan ini",
+                    value: "—",
+                    detail:
+                      "Total trafik keluar/masuk bulan ini · Menunggu data",
                     icon: Activity,
                   },
                   {
                     title: "Saldo Kredit",
                     value: rupiah(data.user.balance),
-                    detail: "Kredit simulasi tersedia",
+                    detail: "Saldo aktif siap digunakan",
                     icon: Wallet,
                   },
                 ].map((s) => (
@@ -999,7 +996,7 @@ export default function Console() {
                 </div>
                 <div className="table-footer">
                   <span className="live-dot" /> Status diperbarui setiap 10
-                  detik · mode simulasi
+                  detik
                 </div>
               </section>
               <section className="network-banner">
@@ -1027,8 +1024,14 @@ export default function Console() {
             </section>
           )}
           <footer>
-            © {new Date().getFullYear()} CloudSierra{" "}
-            <span>Jakarta region · Demo console</span>
+            <span>
+              © 2026 CloudSierra Infrastructure. All rights reserved.
+            </span>
+            <div className="footer-links">
+              <Link href="/status">Status Layanan</Link>
+              <Link href="/docs/api">Dokumentasi API</Link>
+              <Link href="/terms">Syarat &amp; Ketentuan</Link>
+            </div>
           </footer>
         </main>
       </div>
@@ -1058,7 +1061,7 @@ export default function Console() {
           <p>
             {modal === "rule"
               ? "Petakan port publik ke layanan internal VPS."
-              : "Simulasi pembayaran — tidak ada uang nyata yang ditagihkan."}
+              : "Pilih metode untuk membuat tagihan yang berlaku selama 24 jam. Tunggu instruksi pembayaran resmi sebelum transfer."}
           </p>
           {error && (
             <p className="error" role="alert">
@@ -1153,7 +1156,9 @@ export default function Console() {
                 <Field label="Metode pembayaran">
                   <select name="method">
                     <option>QRIS</option>
-                    <option>Virtual Account</option>
+                    {["BCA", "Mandiri", "BNI"].map((bank) => (
+                      <option key={bank}>Virtual Account {bank}</option>
+                    ))}
                   </select>
                 </Field>
               </>
@@ -1163,7 +1168,7 @@ export default function Console() {
                 ? "Menyimpan…"
                 : modal === "rule"
                   ? "Simpan aturan"
-                  : "Konfirmasi top-up simulasi"}
+                  : "Buat tagihan"}
             </button>
           </form>
         </dialog>

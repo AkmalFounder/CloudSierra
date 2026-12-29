@@ -1,4 +1,24 @@
 @import "tailwindcss";
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.footer-links a:hover {
+  color: #0369a1;
+  text-decoration: underline;
+}
+.info-page {
+  max-width: 760px;
+  margin: auto;
+  padding: 48px 20px;
+}
+.info-page article {
+  margin-top: 32px;
+}
+.info-page h2 {
+  margin-top: 24px;
+}
 .mobile-close {
   display: none;
 }

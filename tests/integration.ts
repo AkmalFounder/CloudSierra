@@ -162,7 +162,7 @@ async function main() {
     await call("domains", "DELETE", { vpsId, id: state.vps[0].domains[0].id });
     await call("billing", "POST", { amount: 10000, method: "QRIS" });
     state = (await call("vps")).json;
-    assert.equal(state.user.balance, 191000);
+    assert.equal(state.user.balance, 181000);
     assert.equal(state.invoices.length, 2);
     await call(
       "vps",
@@ -176,7 +176,7 @@ async function main() {
       400,
     );
     state = (await call("vps")).json;
-    assert.equal(state.user.balance, 191000);
+    assert.equal(state.user.balance, 181000);
     assert.equal(state.vps.length, 1);
     await call("vps", "PATCH", {
       vpsId,
